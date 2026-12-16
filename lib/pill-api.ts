@@ -1,6 +1,8 @@
 import { DEMO_SCAN_DRUGS, type BBox, type Drug, type InfoItem } from './whatspill-data'
 
-export const PILL_API_URL = 'https://responses-breach-knights-thy.trycloudflare.com/predict'
+const BASE_URL = (process.env.NEXT_PUBLIC_PILL_API_URL || '').replace(/\/+$/, '')
+export const PILL_API_URL = `${BASE_URL}/predict`
+
 const CONFIDENCE_THRESHOLD = '0.10'
 const LOW_CONFIDENCE_RATIO = 0.5
 const REQUEST_TIMEOUT_MS = 30_000
