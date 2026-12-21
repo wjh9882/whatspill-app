@@ -1,7 +1,7 @@
 import { DEMO_SCAN_DRUGS, type BBox, type Drug, type InfoItem } from './whatspill-data'
 
-const BASE_URL = ''
-export const PILL_API_URL = '/api/predict'
+const BASE_URL = 'https://statistics-combine-executed-visiting.trycloudflare.com'
+export const PILL_API_URL = `${BASE_URL}/predict`
 
 const CONFIDENCE_THRESHOLD = '0.10'
 const LOW_CONFIDENCE_RATIO = 0.5
