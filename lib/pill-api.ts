@@ -1,6 +1,6 @@
 import { DEMO_SCAN_DRUGS, type BBox, type Drug, type InfoItem } from './whatspill-data'
 
-const BASE_URL = 'https://optimal-calibration-valentine-shipping.trycloudflare.com'
+const BASE_URL = 'https://origin-positions-may-posting.trycloudflare.com'
 export const PILL_API_URL = `${BASE_URL}/predict`
 
 const CONFIDENCE_THRESHOLD = '0.10'
