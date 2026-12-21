@@ -183,10 +183,26 @@ export async function analyzePills(file: Blob, imageSrc: string): Promise<ScanRe
   }
 }
 
-export const demoScanResult = (): ScanResult => ({
-  source: 'demo',
-  inferenceTimeMs: 0,
-  count: DEMO_SCAN_DRUGS.length,
-  multiPillWarning: true,
-  drugs: DEMO_SCAN_DRUGS.map((drug) => ({ ...drug, bbox: DEMO_BOXES[drug.id] })),
-})
+export async function demoScanResult(imageSrc = '/images/sample-pills.png'): Promise<ScanResult> {
+  const img = await loadImage(imageSrc).catch(() => null)
+  const drugs = DEMO_SCAN_DRUGS.map((drug) => {
+    const bbox = DEMO_BOXES[drug.id]
+    let image = drug.image
+    if (img && bbox) {
+      try {
+        image = cropThumbnail(img, bbox)
+      } catch {
+        image = drug.image
+      }
+    }
+    return { ...drug, bbox, image }
+  })
+
+  return {
+    source: 'demo',
+    inferenceTimeMs: 0,
+    count: drugs.length,
+    multiPillWarning: true,
+    drugs,
+  }
+}
