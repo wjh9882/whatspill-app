@@ -36,10 +36,10 @@ type RawPrediction = {
 type ImageSize = { width: number; height: number }
 
 const DEMO_BOXES: Record<string, BBox> = {
-  buspa: { x: 18.0, y: 15.6, width: 17.6, height: 13.4 },
-  rosuvamibe: { x: 49.6, y: 13.0, width: 44.0, height: 24.8 },
-  cholinate: { x: 21.6, y: 55.4, width: 20.6, height: 29.6 },
-  rabiet: { x: 63.2, y: 69.5, width: 19.6, height: 12.8 },
+  buspa: { x: 48.91, y: 9.99, width: 44.87, height: 26.89 },
+  rosuvamibe: { x: 16.28, y: 15.32, width: 19.34, height: 14.38 },
+  cholinate: { x: 19.66, y: 55.29, width: 22.17, height: 27.96 },
+  rabiet: { x: 64.09, y: 67.13, width: 19.44, height: 13.21 },
 }
 
 const text = (value: unknown, fallback = '') => (typeof value === 'string' && value.trim() ? value.trim() : fallback)
