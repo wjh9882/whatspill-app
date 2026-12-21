@@ -1,6 +1,6 @@
 import { DEMO_SCAN_DRUGS, type BBox, type Drug, type InfoItem } from './whatspill-data'
 
-const BASE_URL = 'https://survivors-wanting-success-farm.trycloudflare.com'
+const BASE_URL = 'https://statistics-combine-executed-visiting.trycloudflare.com'
 
 export const PILL_API_URL = `${BASE_URL}/predict`
 
