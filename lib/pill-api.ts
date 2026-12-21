@@ -137,7 +137,7 @@ export async function analyzePills(file: Blob, imageSrc: string): Promise<ScanRe
   body.append('file', file, file instanceof File ? file.name : 'pill.jpg')
   body.append('conf', CONFIDENCE_THRESHOLD)
 
-  const res = await fetch(PILL_API_URL, { method: 'POST', body, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
+  const res = await fetch(getPillApiUrl(), { method: 'POST', body, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
   if (!res.ok) throw new Error(`Pill API responded with ${res.status}`)
 
   const data = (await res.json()) as Record<string, unknown>
