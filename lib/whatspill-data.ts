@@ -118,7 +118,7 @@ const DEMO_SCAN_EXTRAS: Drug[] = [
     id: 'buspa',
     name: '보령부스파정 5mg',
     match: 99.1,
-    brand: '',
+    brand: '항불안제 · 전문의약품',
     image: '/images/sample-pills.png',
     imprint: 'B / 5',
     color: '하양',
@@ -128,28 +128,42 @@ const DEMO_SCAN_EXTRAS: Drug[] = [
       { title: '분류', body: '항불안제 · 전문의약품' },
     ],
     efficacy: [{ title: '불안장애', body: '불안, 긴장, 초조 같은 증상을 완화하는 데 사용해요.' }],
-    dosage: [{ title: '의사 처방에 따라', body: '복용 횟수와 용량은 증상에 따라 달라요. 처방받은 방법대로 복용하세요.' }],
+    dosage: [
+      { title: '1회 5mg, 1일 3회', body: '성인 기준 초기 1회 5mg을 1일 3회 경구 투여하며, 증상에 따라 조절해요.' },
+      { title: '규칙적 복용', body: '매일 일정한 간격으로 복용하고 자몽주스·알코올과 함께 먹지 마세요.' },
+    ],
     cautions: [
       { title: '졸음 · 어지러움', body: '어지러움이 나타날 수 있으니 운전이나 기계 조작에 주의하세요.' },
       { title: '함께 먹는 약', body: '다른 신경계 약을 복용 중이라면 반드시 의사·약사에게 알려주세요.' },
     ],
   },
   {
-    id: 'unregistered-suspect',
-    name: '미등록 의심 알약',
-    match: 42,
-    brand: '',
+    id: 'rabiet',
+    name: '라비에트정 20mg',
+    match: 94.2,
+    brand: '파리에트 계열 (위식도역류질환 치료제)',
     image: '/images/sample-pills.png',
-    lowConfidence: true,
-    imprint: 'AX / 27',
-    color: '분홍',
+    imprint: 'R / 20',
+    color: '노랑',
     shape: '원형',
-    ingredients: [{ title: '', body: '등록되지 않은 알약일 수 있어 성분 정보가 없어요.' }],
-    efficacy: [{ title: '', body: '약사에게 약의 정체를 먼저 확인받으세요.' }],
-    dosage: [{ title: '', body: '정체가 확인되기 전에는 복용하지 마세요.' }],
-    cautions: [{ title: '', body: '외형을 직접 대조하고, 불확실하면 약사나 의사에게 문의하세요.' }],
+    ingredients: [
+      { title: '라베프라졸나트륨 20mg', body: '위벽에서 위산이 분비되는 마지막 단계(프로톤 펌프)를 억제해 위산을 줄여줘요.' },
+      { title: '분류', body: '소화성궤양용제 · 전문의약품' },
+    ],
+    efficacy: [
+      { title: '위식도역류질환 · 위궤양', body: '위산 역류로 인한 속쓰림, 위궤양, 십이지장궤양의 치료 및 증상 완화에 사용해요.' },
+    ],
+    dosage: [
+      { title: '1일 1회 1정 (20mg)', body: '아침 식전에 충분한 물과 함께 통째로 삼켜 복용하세요.' },
+      { title: '씹거나 부수지 마세요', body: '장용정이므로 정제를 씹거나 부수어 복용하면 약효가 떨어질 수 있어요.' },
+    ],
+    cautions: [
+      { title: '간기능 주의', body: '중증 간기능 장애 환자 및 임부·수유부는 복용 전 의사·약사와 상의하세요.' },
+      { title: '함께 먹는 약', body: '일부 항진균제나 항바이러스제의 흡수를 줄일 수 있으니 복용 중인 약을 알려주세요.' },
+    ],
   },
 ]
+
 
 export const DEMO_SCAN_DRUGS: Drug[] = [DEMO_SCAN_EXTRAS[0], ...DRUGS, DEMO_SCAN_EXTRAS[1]]
 
