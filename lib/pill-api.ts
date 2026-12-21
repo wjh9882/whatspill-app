@@ -1,7 +1,12 @@
 import { DEMO_SCAN_DRUGS, type BBox, type Drug, type InfoItem } from './whatspill-data'
 
-const BASE_URL = ''
-export const PILL_API_URL = '/api/predict'
+export function getPillApiUrl(): string {
+  if (typeof window !== 'undefined') {
+    const saved = localStorage.getItem('whatspill_backend_url')?.trim()
+    if (saved) return `${saved.replace(/\/+$/, '')}/predict`
+  }
+  return '/api/predict'
+}
 
 const CONFIDENCE_THRESHOLD = '0.10'
 const LOW_CONFIDENCE_RATIO = 0.5
