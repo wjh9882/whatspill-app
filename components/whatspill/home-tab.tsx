@@ -66,7 +66,7 @@ export function HomeTab({
       result = await analyzePills(blob, image)
     } catch (error) {
       console.warn('Pill API unavailable, falling back to demo data:', error)
-      result = demoScanResult()
+      result = await demoScanResult()
     }
 
     onResults(result.drugs)
