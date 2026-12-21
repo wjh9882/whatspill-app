@@ -236,23 +236,7 @@ function Disclaimer() {
 }
 
 function PillAttributes({ drug }: { drug: Drug }) {
-  const items = [
-    { label: '각인', value: drug.imprint },
-    { label: '색상', value: drug.color },
-    { label: '모양', value: drug.shape },
-  ]
-  return (
-    <dl className="grid grid-cols-3 gap-2 rounded-2xl bg-muted px-3 py-2.5">
-      {items.map(({ label, value }) => (
-        <div key={label} className="flex min-w-0 flex-col gap-0.5">
-          <dt className="text-xs text-muted-foreground">{label}</dt>
-          <dd className={cn('text-xs font-bold leading-snug', value ? 'text-foreground' : 'text-muted-foreground')}>
-            {value ?? NO_INFO}
-          </dd>
-        </div>
-      ))}
-    </dl>
-  )
+  return null
 }
 
 function AnnotatedPhoto({ image, drugs }: { image: string; drugs: Drug[] }) {
