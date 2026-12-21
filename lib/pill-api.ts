@@ -1,6 +1,7 @@
 import { DEMO_SCAN_DRUGS, type BBox, type Drug, type InfoItem } from './whatspill-data'
 
-const BASE_URL = (process.env.NEXT_PUBLIC_PILL_API_URL || '').replace(/\/+$/, '')
+const BASE_URL = (process.env.NEXT_PUBLIC_PILL_API_URL || 'https://survivors-wanting-success-farm.trycloudflare.com').replace(/\/+$/, '')
+
 export const PILL_API_URL = `${BASE_URL}/predict`
 
 const CONFIDENCE_THRESHOLD = '0.10'
