@@ -306,11 +306,6 @@ function ScanResults({
 
   return (
     <section aria-labelledby="result-title" className="flex flex-col gap-3">
-      {result.source === 'demo' && (
-        <Notice tone="warn" icon={<WifiOff className="size-5" aria-hidden="true" />}>
-          AI 백엔드 서버와 연결할 수 없습니다. 데모 예시 데이터를 표시합니다.
-        </Notice>
-      )}
       {result.multiPillWarning && (
         <div
           role="alert"
