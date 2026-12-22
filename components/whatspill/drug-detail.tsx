@@ -70,7 +70,9 @@ export function DrugDetail({
           </div>
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-bold text-primary">일치율 {drug.match.toFixed(1)}%</span>
+              <span className="text-sm font-bold text-primary">
+                {drug.match > 0 ? `일치율 ${drug.match.toFixed(1)}%` : '예시 답안'}
+              </span>
               {drug.apiStatus && (
                 <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-primary">{drug.apiStatus}</span>
               )}
