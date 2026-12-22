@@ -21,7 +21,7 @@ import { BrandBadge } from './app-chrome'
 export type ScanState = {
   image: string | null
   file: Blob | null
-  status: 'idle' | 'loading' | 'done'
+  status: 'idle' | 'loading' | 'done' | 'error'
   result: ScanResult | null
 }
 
@@ -65,7 +65,12 @@ export function HomeTab({
       const blob: Blob = file !== null ? file : await (await fetch(image)).blob()
       result = await analyzePills(blob, image)
     } catch (error) {
-      console.warn('Pill API unavailable, falling back to demo data:', error)
+      console.warn('Pill API unavailable:', error)
+      if (file !== null) {
+        // Never show the sample's answers on the user's own photo.
+        setScan((prev) => (prev.image === image ? { ...prev, status: 'error', result: null } : prev))
+        return
+      }
       result = await demoScanResult()
     }
 
@@ -203,6 +208,12 @@ export function HomeTab({
         {scan.status === 'loading' ? '분석 중...' : scan.status === 'done' ? '다시 분석하기' : '알약 분석하기'}
       </button>
 
+      {scan.status === 'error' && (
+        <Notice tone="warn" icon={<WifiOff className="size-5" aria-hidden="true" />}>
+          분석 서버에 연결하지 못했어요. 잠시 뒤 다시 분석해 주세요.
+        </Notice>
+      )}
+
       {result && scan.image && <ScanResults result={result} image={scan.image} onOpenDrug={onOpenDrug} profile={profile} />}
     </div>
   )
@@ -293,6 +304,7 @@ function ScanResults({
   onOpenDrug: (id: string) => void
   profile: Profile
 }) {
+  const isDemo = result.source === 'demo'
   if (result.source === 'api' && (result.count === 0 || result.drugs.length === 0)) {
     return (
       <section aria-label="분석 결과" className="flex flex-col gap-3">
@@ -351,7 +363,7 @@ function ScanResults({
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                   <span className="text-xs font-bold text-primary">
-                    {i + 1}번 · 인식 신뢰도 {drug.match.toFixed(1)}%
+                    {i + 1}번 · {isDemo ? '예시 답안' : `인식 신뢰도 ${drug.match.toFixed(1)}%`}
                   </span>
                   <p className="truncate text-base font-bold text-foreground">{drug.name}</p>
                   {drug.brand && <BrandBadge>{drug.brand}</BrandBadge>}
@@ -359,7 +371,7 @@ function ScanResults({
                 <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
               </div>
               <PillAttributes drug={drug} />
-              {(drug.lowConfidence || drug.match < LOW_CONFIDENCE_THRESHOLD) && (
+              {!isDemo && (drug.lowConfidence || drug.match < LOW_CONFIDENCE_THRESHOLD) && (
                 <span className="flex items-start gap-1.5 rounded-xl bg-destructive/10 px-3 py-2 text-xs font-bold leading-relaxed text-destructive">
                   <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                   <span className="text-pretty">
