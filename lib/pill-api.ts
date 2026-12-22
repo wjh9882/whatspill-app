@@ -1,9 +1,27 @@
 import { DEMO_SCAN_DRUGS, type BBox, type Drug, type InfoItem } from './whatspill-data'
 
-const BASE_URL = 'https://origin-positions-may-posting.trycloudflare.com'
-export const PILL_API_URL = `${BASE_URL}/predict`
+const DEFAULT_API_BASE = process.env.NEXT_PUBLIC_PILL_API_URL ?? ''
 
-const CONFIDENCE_THRESHOLD = '0.10'
+/**
+ * Colab tunnel addresses change on every restart, so the address can be given in the link
+ * (?api=https://xxx.trycloudflare.com) instead of being edited and redeployed each time.
+ */
+export function getApiBase(): string {
+  const given = new URLSearchParams(window.location.search).get('api')
+  if (given) {
+    try {
+      const url = new URL(given)
+      const isTunnel = url.protocol === 'https:' && url.hostname.endsWith('.trycloudflare.com')
+      const isLocal = url.hostname === 'localhost' || url.hostname === '127.0.0.1'
+      if (isTunnel || isLocal) return url.origin
+    } catch {
+      // fall through to the default address
+    }
+  }
+  return DEFAULT_API_BASE.replace(/\/+$/, '')
+}
+
+const CONFIDENCE_THRESHOLD = '0.25'
 const LOW_CONFIDENCE_RATIO = 0.5
 const REQUEST_TIMEOUT_MS = 30_000
 
@@ -35,11 +53,12 @@ type RawPrediction = {
 
 type ImageSize = { width: number; height: number }
 
+// Answer-label boxes of the sample photo (976x1280), as percentages.
 const DEMO_BOXES: Record<string, BBox> = {
-  buspa: { x: 48.91, y: 9.99, width: 44.87, height: 26.89 },
-  rosuvamibe: { x: 16.28, y: 15.32, width: 19.34, height: 14.38 },
-  cholinate: { x: 19.66, y: 55.29, width: 22.17, height: 27.96 },
-  rabiet: { x: 64.09, y: 67.13, width: 19.44, height: 13.21 },
+  gabapentin: { x: 48.98, y: 10.16, width: 44.57, height: 26.72 },
+  rabiet: { x: 16.09, y: 15.39, width: 19.47, height: 14.45 },
+  code6563: { x: 19.47, y: 55.39, width: 22.44, height: 27.97 },
+  buspa: { x: 64.04, y: 67.11, width: 19.57, height: 13.36 },
 }
 
 const text = (value: unknown, fallback = '') => (typeof value === 'string' && value.trim() ? value.trim() : fallback)
@@ -134,7 +153,9 @@ export async function analyzePills(file: Blob, imageSrc: string): Promise<ScanRe
   body.append('file', file, file instanceof File ? file.name : 'pill.jpg')
   body.append('conf', CONFIDENCE_THRESHOLD)
 
-  const res = await fetch(PILL_API_URL, { method: 'POST', body, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
+  const base = getApiBase()
+  if (!base) throw new Error('Pill API address is not set')
+  const res = await fetch(`${base}/predict`, { method: 'POST', body, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
   if (!res.ok) throw new Error(`Pill API responded with ${res.status}`)
 
   const data = (await res.json()) as Record<string, unknown>
@@ -195,7 +216,7 @@ export async function demoScanResult(imageSrc = '/images/sample-pills.png'): Pro
         image = drug.image
       }
     }
-    return { ...drug, bbox, image }
+    return { ...drug, match: 0, bbox, image } // no model ran, so there is no score
   })
 
   return {

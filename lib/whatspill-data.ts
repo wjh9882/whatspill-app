@@ -165,7 +165,27 @@ const DEMO_SCAN_EXTRAS: Drug[] = [
 ]
 
 
-export const DEMO_SCAN_DRUGS: Drug[] = [DEMO_SCAN_EXTRAS[0], ...DRUGS, DEMO_SCAN_EXTRAS[1]]
+const NOT_ADDED: InfoItem[] = [{ title: '', body: '아직 정보를 넣지 않았어요. 약사에게 확인해 주세요.' }]
+
+const demoWithoutInfo = (id: string, name: string): Drug => ({
+  id,
+  name,
+  match: 0,
+  brand: '',
+  image: '/images/sample-pills.png',
+  ingredients: NOT_ADDED,
+  efficacy: NOT_ADDED,
+  dosage: NOT_ADDED,
+  cautions: NOT_ADDED,
+})
+
+/** The four pills that are really in sample-pills.png (AI Hub K-001900-006563-016551-021771). */
+export const DEMO_SCAN_DRUGS: Drug[] = [
+  demoWithoutInfo('gabapentin', '동아가바펜틴정 800mg'),
+  DEMO_SCAN_EXTRAS[1],
+  demoWithoutInfo('code6563', '이름 미등록 약 (코드 6563)'),
+  DEMO_SCAN_EXTRAS[0],
+]
 
 export type TimeSlot = { id: string; label: string; defaultTime: string }
 
