@@ -10,7 +10,16 @@ export function ingredientLines(text: string): string[] {
 }
 
 export function doseLines(text: string): string[] {
-  return drugParagraphs(text.replace(/\s+(?=(?:성인|소아|어린이|고령자|노인)\s*:)/g, '\n'))
+  return text.replace(/\r\n?/g, '\n')
+    .replace(/\s+(?=(?:성인|소아|어린이|고령자|노인)\s*:)/g, '\n')
+    .split(/\n+/)
+    .map((line) => line.trim().replace(/^[○◯●•·▪▫]+\s*/, '').trim())
+    .filter(Boolean)
+    .flatMap((line) => {
+      if (line.length <= 240) return [line]
+      return line.replace(/\s+-\s+(?=[가-힣])/g, '\n').split('\n').flatMap((part) =>
+        part.split(/(?<=[다요함됨]\.)\s+(?=[가-힣A-Z])/).map((s) => s.trim()).filter(Boolean))
+    })
 }
 
 export type CautionSection = { heading?: string; paragraphs: string[] }

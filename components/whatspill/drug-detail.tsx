@@ -24,9 +24,12 @@ function InfoText({ body, kind }: { body: string; kind: InfoTabId }) {
   const preview = cautionPreview(sections)
   const lines = kind === 'ingredients' ? ingredientLines(body) : kind === 'dosage' ? doseLines(body) : drugParagraphs(body)
   if (kind === 'ingredients') {
-    return <ul className="flex min-w-0 flex-col divide-y divide-border rounded-2xl border border-border px-4">
-      {lines.map((line, i) => <li key={i} className="break-words py-3 text-base leading-relaxed text-foreground">{line}</li>)}
-    </ul>
+    return <div className="flex min-w-0 flex-col gap-2">
+      <p className="text-xs font-bold text-muted-foreground">주성분</p>
+      <ul className="flex min-w-0 flex-col divide-y divide-border rounded-2xl border border-border px-4">
+        {lines.map((line, i) => <li key={i} className="break-words py-3 text-base leading-relaxed text-foreground">{line}</li>)}
+      </ul>
+    </div>
   }
   if (kind === 'cautions') {
     return <div className="flex min-w-0 flex-col gap-3">
@@ -41,10 +44,10 @@ function InfoText({ body, kind }: { body: string; kind: InfoTabId }) {
         className="self-start text-sm font-bold text-primary">{expanded ? '접기' : '전체 주의사항 보기'}</button>}
     </div>
   }
-  const long = lines.length > 3
+  const long = kind !== 'dosage' && lines.length > 3
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      {(expanded ? lines : lines.slice(0, 3)).map((paragraph, index) => (
+      {(expanded || kind === 'dosage' ? lines : lines.slice(0, 3)).map((paragraph, index) => (
         <p key={index} className="whitespace-pre-line break-words text-pretty text-base leading-relaxed text-foreground">
           {paragraph}
         </p>
@@ -82,15 +85,16 @@ export function DrugDetail({
     if (!drug.code || (drug.apiStatus !== '식약처 조회 중' && attempt === 0)) return
     const controller = new AbortController()
     let timer: ReturnType<typeof setTimeout> | undefined
-    let count = 0
+    const deadline = Date.now() + 60_000
     const poll = async (retry: boolean) => {
       try {
-        const next = await fetchDrugInfo(drug.code!, retry, controller.signal)
+        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(12_000)])
+        const next = await fetchDrugInfo(drug.code!, retry, signal)
         if (controller.signal.aborted) return
         setDetails(next)
         setRequestFailed(false)
         if (next.apiStatus === '식약처 조회 중') {
-          if (++count < 45) timer = setTimeout(() => void poll(false), 2000)
+          if (Date.now() < deadline) timer = setTimeout(() => void poll(false), 2000)
           else setRequestFailed(true)
         }
       } catch {
@@ -177,8 +181,10 @@ export function DrugDetail({
               </button>
             ))}
           </div>
-          {current.apiStatus === '식약처 조회 중' || requestFailed ? (
-            <p className="text-sm text-muted-foreground">{requestFailed ? '조회가 지연되고 있어요.' : '식약처 정보를 불러오고 있어요.'}</p>
+          {missing && (current.apiStatus === '식약처 조회 중' || requestFailed) ? (
+            <p id="drug-info-panel" role="tabpanel" aria-labelledby={`tab-${infoTab}`} className="text-sm text-muted-foreground">
+              {requestFailed ? '조회가 지연되고 있어요. 다시 조회해 주세요.' : '식약처 정보를 불러오고 있어요.'}
+            </p>
           ) : missing && drug.code ? (
             <div id="drug-info-panel" role="tabpanel" aria-labelledby={`tab-${infoTab}`} className="text-sm leading-relaxed text-muted-foreground">
               {canRetry ? '식약처에서 이 항목을 아직 확인하지 못했어요.' : '약 이름이 확인되지 않아 식약처 정보를 조회할 수 없어요.'}
@@ -212,7 +218,7 @@ export function DrugDetail({
               </li>
             ))}
           </ul>}
-          {canRetry && (requestFailed || current.apiStatus?.includes('오류') || missing) && (
+          {canRetry && (requestFailed || (current.apiStatus !== '식약처 조회 중' && (current.apiStatus?.includes('오류') || missing))) && (
             <button type="button" className="self-start text-sm font-bold text-primary"
               onClick={() => {
                 setRequestFailed(false)
