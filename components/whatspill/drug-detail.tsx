@@ -5,6 +5,7 @@ import Image from 'next/image'
 import { BellRing, Star } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { fetchDrugInfo } from '@/lib/pill-api'
+import { cautionPreview, drugParagraphs, isMissingDrugText } from '@/lib/drug-text'
 import { TIME_SLOTS, type Drug, type TimeSlot } from '@/lib/whatspill-data'
 import { BrandBadge, SubHeader } from './app-chrome'
 
@@ -17,18 +18,29 @@ const INFO_TABS = [
 
 type InfoTabId = (typeof INFO_TABS)[number]['id']
 
-function InfoText({ body }: { body: string }) {
+function InfoText({ body, caution = false }: { body: string; caution?: boolean }) {
   const [expanded, setExpanded] = useState(false)
-  const long = body.length > 180 || body.split('\n').length > 4
+  const paragraphs = drugParagraphs(body)
+  const preview = caution ? cautionPreview(paragraphs) : { paragraphs: paragraphs.slice(0, 3), highlighted: false }
+  const long = paragraphs.length > preview.paragraphs.length || preview.paragraphs.some((p) => p.length > 180)
+    || preview.paragraphs.length < paragraphs.length
   return (
-    <div className="flex flex-col gap-2">
-      <p className={cn('whitespace-pre-line text-pretty text-base leading-relaxed text-foreground', !expanded && long && 'line-clamp-4')}>
-        {body}
-      </p>
+    <div className="flex min-w-0 flex-col gap-3">
+      {caution && !expanded && long && (
+        <p className="text-xs font-bold text-muted-foreground">
+          {preview.highlighted ? '금기·경고 원문 일부' : '주의사항 원문 일부'}
+        </p>
+      )}
+      {(expanded ? paragraphs : preview.paragraphs).map((paragraph, index) => (
+        <p key={index} className={cn('whitespace-pre-line break-words text-pretty text-base leading-relaxed text-foreground',
+          !expanded && long && paragraph.length > 180 && 'line-clamp-4')}>
+          {paragraph}
+        </p>
+      ))}
       {long && (
         <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
           className="self-start text-sm font-bold text-primary">
-          {expanded ? '접기' : '전체 내용 보기'}
+          {expanded ? '접기' : caution ? '전체 주의사항 보기' : '전체 내용 보기'}
         </button>
       )}
     </div>
@@ -81,6 +93,8 @@ export function DrugDetail({
   const displayItems = drug.code
     ? [{ title: '', body: items.map((item) => [item.title, item.body].filter(Boolean).join('\n')).join('\n') }]
     : items
+  const missing = items.every((item) => isMissingDrugText(item.body))
+  const canRetry = Boolean(drug.code && !drug.name.startsWith('이름 미등록 약'))
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-canvas">
@@ -153,6 +167,10 @@ export function DrugDetail({
           </div>
           {current.apiStatus === '식약처 조회 중' || requestFailed ? (
             <p className="text-sm text-muted-foreground">{requestFailed ? '조회가 지연되고 있어요.' : '식약처 정보를 불러오고 있어요.'}</p>
+          ) : missing && drug.code ? (
+            <div id="drug-info-panel" role="tabpanel" aria-labelledby={`tab-${infoTab}`} className="text-sm leading-relaxed text-muted-foreground">
+              {canRetry ? '식약처에서 이 항목을 아직 확인하지 못했어요.' : '약 이름이 확인되지 않아 식약처 정보를 조회할 수 없어요.'}
+            </div>
           ) : <ul
             id="drug-info-panel"
             role="tabpanel"
@@ -173,18 +191,22 @@ export function DrugDetail({
                   {item.title ? (
                     <>
                       <p className="text-base font-bold text-foreground">{item.title}</p>
-                      <InfoText body={item.body} />
+                      <InfoText body={item.body} caution={infoTab === 'cautions'} />
                     </>
                   ) : (
-                    <InfoText body={item.body} />
+                    <InfoText body={item.body} caution={infoTab === 'cautions'} />
                   )}
                 </div>
               </li>
             ))}
           </ul>}
-          {drug.code && (requestFailed || current.apiStatus?.includes('오류')) && (
+          {canRetry && (requestFailed || current.apiStatus?.includes('오류') || missing) && (
             <button type="button" className="self-start text-sm font-bold text-primary"
-              onClick={() => { setRequestFailed(false); setAttempt((n) => n + 1) }}>다시 조회</button>
+              onClick={() => {
+                setRequestFailed(false)
+                setDetails({ ...current, apiStatus: '식약처 조회 중' })
+                setAttempt((n) => n + 1)
+              }}>다시 조회</button>
           )}
           {current.apiStatus === '식약처 연동됨' && (
             <p className="text-xs text-muted-foreground">
