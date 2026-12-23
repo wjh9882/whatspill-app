@@ -5,7 +5,7 @@ import Image from 'next/image'
 import { BellRing, Star } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { fetchDrugInfo } from '@/lib/pill-api'
-import { cautionPreview, drugParagraphs, isMissingDrugText } from '@/lib/drug-text'
+import { cautionPreview, cautionSections, doseLines, drugParagraphs, ingredientLines, isMissingDrugText } from '@/lib/drug-text'
 import { TIME_SLOTS, type Drug, type TimeSlot } from '@/lib/whatspill-data'
 import { BrandBadge, SubHeader } from './app-chrome'
 
@@ -18,29 +18,41 @@ const INFO_TABS = [
 
 type InfoTabId = (typeof INFO_TABS)[number]['id']
 
-function InfoText({ body, caution = false }: { body: string; caution?: boolean }) {
+function InfoText({ body, kind }: { body: string; kind: InfoTabId }) {
   const [expanded, setExpanded] = useState(false)
-  const paragraphs = drugParagraphs(body)
-  const preview = caution ? cautionPreview(paragraphs) : { paragraphs: paragraphs.slice(0, 3), highlighted: false }
-  const long = paragraphs.length > preview.paragraphs.length || preview.paragraphs.some((p) => p.length > 180)
-    || preview.paragraphs.length < paragraphs.length
+  const sections = kind === 'cautions' ? cautionSections(body) : []
+  const preview = cautionPreview(sections)
+  const lines = kind === 'ingredients' ? ingredientLines(body) : kind === 'dosage' ? doseLines(body) : drugParagraphs(body)
+  if (kind === 'ingredients') {
+    return <ul className="flex min-w-0 flex-col divide-y divide-border rounded-2xl border border-border px-4">
+      {lines.map((line, i) => <li key={i} className="break-words py-3 text-base leading-relaxed text-foreground">{line}</li>)}
+    </ul>
+  }
+  if (kind === 'cautions') {
+    return <div className="flex min-w-0 flex-col gap-3">
+      {preview.truncated && !expanded && <p className="text-xs font-bold text-muted-foreground">주의사항 앞부분</p>}
+      {(expanded ? sections : preview.sections).map((section, i) => <div key={i}
+        className="flex min-w-0 flex-col gap-2 rounded-2xl border border-border bg-muted/30 p-4">
+        {section.heading && <p className="break-words text-sm font-bold leading-relaxed text-foreground">{section.heading}</p>}
+        {section.paragraphs.map((paragraph, j) => <p key={j}
+          className="whitespace-pre-line break-words text-sm leading-7 text-foreground">{paragraph}</p>)}
+      </div>)}
+      {preview.truncated && <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
+        className="self-start text-sm font-bold text-primary">{expanded ? '접기' : '전체 주의사항 보기'}</button>}
+    </div>
+  }
+  const long = lines.length > 3
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      {caution && !expanded && long && (
-        <p className="text-xs font-bold text-muted-foreground">
-          {preview.highlighted ? '금기·경고 원문 일부' : '주의사항 원문 일부'}
-        </p>
-      )}
-      {(expanded ? paragraphs : preview.paragraphs).map((paragraph, index) => (
-        <p key={index} className={cn('whitespace-pre-line break-words text-pretty text-base leading-relaxed text-foreground',
-          !expanded && long && paragraph.length > 180 && 'line-clamp-4')}>
+      {(expanded ? lines : lines.slice(0, 3)).map((paragraph, index) => (
+        <p key={index} className="whitespace-pre-line break-words text-pretty text-base leading-relaxed text-foreground">
           {paragraph}
         </p>
       ))}
       {long && (
         <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
           className="self-start text-sm font-bold text-primary">
-          {expanded ? '접기' : caution ? '전체 주의사항 보기' : '전체 내용 보기'}
+          {expanded ? '접기' : '전체 내용 보기'}
         </button>
       )}
     </div>
@@ -179,22 +191,22 @@ export function DrugDetail({
             className="flex flex-col gap-4 animate-in fade-in duration-300"
           >
             {displayItems.map((item, i) => (
-              <li key={`${i}-${item.title}`} className="flex gap-3">
-                <span
+              <li key={`${i}-${item.title}`} className="flex min-w-0 gap-3">
+                {!drug.code && <span
                   aria-hidden="true"
                   className={cn(
                     'mt-2 size-1.5 shrink-0 rounded-full',
                     infoTab === 'cautions' ? 'bg-destructive' : 'bg-primary',
                   )}
-                />
-                <div className="flex flex-col gap-0.5">
+                />}
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   {item.title ? (
                     <>
                       <p className="text-base font-bold text-foreground">{item.title}</p>
-                      <InfoText body={item.body} caution={infoTab === 'cautions'} />
+                      <InfoText body={item.body} kind={infoTab} />
                     </>
                   ) : (
-                    <InfoText body={item.body} caution={infoTab === 'cautions'} />
+                    <InfoText body={item.body} kind={infoTab} />
                   )}
                 </div>
               </li>
