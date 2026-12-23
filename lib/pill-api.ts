@@ -35,6 +35,7 @@ export type ScanResult = {
 }
 
 type RawPrediction = {
+  code?: unknown
   class_id?: unknown
   name?: unknown
   confidence?: unknown
@@ -177,6 +178,7 @@ export async function analyzePills(file: Blob, imageSrc: string): Promise<ScanRe
     }
     return {
       id: `scan-${scanId}-${i}`,
+      code: text(p.code) || undefined,
       name: text(p.name, '이름을 알 수 없는 약'),
       match: Math.round(confidence * 1000) / 10,
       brand: text(p.brandHint),
@@ -201,6 +203,21 @@ export async function analyzePills(file: Blob, imageSrc: string): Promise<ScanRe
     count: typeof data.count === 'number' ? data.count : drugs.length,
     multiPillWarning: typeof data.multi_pill_warning === 'boolean' ? data.multi_pill_warning : drugs.length >= 2,
     drugs,
+  }
+}
+
+export async function fetchDrugInfo(code: string, retry: boolean, signal: AbortSignal): Promise<Pick<Drug, 'ingredients' | 'efficacy' | 'dosage' | 'cautions' | 'apiStatus'>> {
+  const base = getApiBase()
+  if (!base) throw new Error('Pill API address is not set')
+  const res = await fetch(`${base}/drug-info/${encodeURIComponent(code)}${retry ? '?retry=true' : ''}`, { signal })
+  if (!res.ok) throw new Error('Drug information request failed')
+  const data = (await res.json()) as Record<string, unknown>
+  return {
+    ingredients: toInfoItems(data['성분']),
+    efficacy: toInfoItems(data['효능']),
+    dosage: toInfoItems(data['복용법']),
+    cautions: toInfoItems(data['주의사항']),
+    apiStatus: text(data.api_status) || undefined,
   }
 }
 

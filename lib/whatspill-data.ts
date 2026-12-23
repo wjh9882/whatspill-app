@@ -14,6 +14,7 @@ export type BBox = { x: number; y: number; width: number; height: number }
 
 export type Drug = {
   id: string
+  code?: string
   name: string
   match: number
   brand: string

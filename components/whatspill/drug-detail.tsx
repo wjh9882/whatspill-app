@@ -1,9 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import { BellRing, Star } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { fetchDrugInfo } from '@/lib/pill-api'
 import { TIME_SLOTS, type Drug, type TimeSlot } from '@/lib/whatspill-data'
 import { BrandBadge, SubHeader } from './app-chrome'
 
@@ -15,6 +16,24 @@ const INFO_TABS = [
 ] as const
 
 type InfoTabId = (typeof INFO_TABS)[number]['id']
+
+function InfoText({ body }: { body: string }) {
+  const [expanded, setExpanded] = useState(false)
+  const long = body.length > 180 || body.split('\n').length > 4
+  return (
+    <div className="flex flex-col gap-2">
+      <p className={cn('whitespace-pre-line text-pretty text-base leading-relaxed text-foreground', !expanded && long && 'line-clamp-4')}>
+        {body}
+      </p>
+      {long && (
+        <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
+          className="self-start text-sm font-bold text-primary">
+          {expanded ? '접기' : '전체 내용 보기'}
+        </button>
+      )}
+    </div>
+  )
+}
 
 export function DrugDetail({
   drug,
@@ -32,7 +51,33 @@ export function DrugDetail({
   const [infoTab, setInfoTab] = useState<InfoTabId>('ingredients')
   const [slot, setSlot] = useState<TimeSlot>(TIME_SLOTS[0])
   const [time, setTime] = useState(TIME_SLOTS[0].defaultTime)
-  const items = drug[infoTab]
+  const [details, setDetails] = useState<Awaited<ReturnType<typeof fetchDrugInfo>> | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  const [requestFailed, setRequestFailed] = useState(false)
+  useEffect(() => {
+    if (!drug.code || (drug.apiStatus !== '식약처 조회 중' && attempt === 0)) return
+    const controller = new AbortController()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let count = 0
+    const poll = async (retry: boolean) => {
+      try {
+        const next = await fetchDrugInfo(drug.code!, retry, controller.signal)
+        if (controller.signal.aborted) return
+        setDetails(next)
+        setRequestFailed(false)
+        if (next.apiStatus === '식약처 조회 중') {
+          if (++count < 45) timer = setTimeout(() => void poll(false), 2000)
+          else setRequestFailed(true)
+        }
+      } catch {
+        if (!controller.signal.aborted) setRequestFailed(true)
+      }
+    }
+    void poll(attempt > 0)
+    return () => { controller.abort(); if (timer) clearTimeout(timer) }
+  }, [drug.code, drug.apiStatus, attempt])
+  const current = details ?? drug
+  const items = current[infoTab]
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-canvas">
@@ -73,8 +118,8 @@ export function DrugDetail({
               <span className="text-sm font-bold text-primary">
                 {drug.match > 0 ? `일치율 ${drug.match.toFixed(1)}%` : '예시 답안'}
               </span>
-              {drug.apiStatus && (
-                <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-primary">{drug.apiStatus}</span>
+              {current.apiStatus && (
+                <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-primary">{current.apiStatus}</span>
               )}
             </div>
             <h2 className="text-2xl font-bold tracking-tight text-foreground text-balance">{drug.name}</h2>
@@ -103,7 +148,9 @@ export function DrugDetail({
               </button>
             ))}
           </div>
-          <ul
+          {current.apiStatus === '식약처 조회 중' || requestFailed ? (
+            <p className="text-sm text-muted-foreground">{requestFailed ? '조회가 지연되고 있어요.' : '식약처 정보를 불러오고 있어요.'}</p>
+          ) : <ul
             id="drug-info-panel"
             role="tabpanel"
             aria-labelledby={`tab-${infoTab}`}
@@ -123,15 +170,24 @@ export function DrugDetail({
                   {item.title ? (
                     <>
                       <p className="text-base font-bold text-foreground">{item.title}</p>
-                      <p className="text-pretty text-sm leading-relaxed text-muted-foreground">{item.body}</p>
+                      <InfoText body={item.body} />
                     </>
                   ) : (
-                    <p className="text-pretty text-base leading-relaxed text-foreground">{item.body}</p>
+                    <InfoText body={item.body} />
                   )}
                 </div>
               </li>
             ))}
-          </ul>
+          </ul>}
+          {drug.code && (requestFailed || current.apiStatus?.includes('오류')) && (
+            <button type="button" className="self-start text-sm font-bold text-primary"
+              onClick={() => { setRequestFailed(false); setAttempt((n) => n + 1) }}>다시 조회</button>
+          )}
+          {current.apiStatus === '식약처 연동됨' && (
+            <p className="text-xs text-muted-foreground">
+              출처 · 식품의약품안전처 허가정보 / e약은요. 복용 전 처방과 약사 안내를 확인하세요.
+            </p>
+          )}
         </section>
 
         <section aria-labelledby="schedule-title" className="flex flex-col gap-4 rounded-t-3xl bg-background px-5 py-5">
