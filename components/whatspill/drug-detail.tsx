@@ -78,6 +78,9 @@ export function DrugDetail({
   }, [drug.code, drug.apiStatus, attempt])
   const current = details ?? drug
   const items = current[infoTab]
+  const displayItems = drug.code
+    ? [{ title: '', body: items.map((item) => [item.title, item.body].filter(Boolean).join('\n')).join('\n') }]
+    : items
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-canvas">
@@ -157,7 +160,7 @@ export function DrugDetail({
             key={infoTab}
             className="flex flex-col gap-4 animate-in fade-in duration-300"
           >
-            {items.map((item, i) => (
+            {displayItems.map((item, i) => (
               <li key={`${i}-${item.title}`} className="flex gap-3">
                 <span
                   aria-hidden="true"
